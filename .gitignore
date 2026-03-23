@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables (contains secrets)
+backend/.env
+.env
+
+# Database file (local data)
+backend/database/
+
+# Uploaded & signed files (local storage)
+backend/uploads/
+backend/signed/
+backend/signatures/
+
+# Build output
+dist/
+build/
+frontend/dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Claude Code files
+.claude/
+MEMORY.md
+Test
+
+# PDF worker (auto-copied by postinstall)
+frontend/public/pdf.worker.min.mjs
