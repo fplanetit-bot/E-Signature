@@ -128,6 +128,155 @@ export async function sendCompletionNotification(
   console.log(`[Email] Completion notification sent to ${ownerEmail}`);
 }
 
+export async function sendRejectionNotification(
+  ownerEmail: string,
+  signerName: string,
+  documentTitle: string,
+  documentId: string,
+  reason?: string
+): Promise<void> {
+  const transporter = buildTransporter();
+  if (!transporter) return;
+
+  const { getBrandingSettings } = await import('./settingsService');
+  const brandName = getBrandingSettings().brandName || 'E-Signature';
+  const fromAddr = getSmtpSettings().smtpFrom || process.env.SMTP_FROM || ownerEmail;
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+  const docUrl = `${frontendUrl}/documents/${documentId}`;
+
+  await transporter.sendMail({
+    from: `"${brandName}" <${fromAddr}>`,
+    to: ownerEmail,
+    subject: `❌ Document rejected by ${signerName}: ${documentTitle}`,
+    text: `${signerName} has rejected your document "${documentTitle}".${reason ? `\nReason: ${reason}` : ''}\nView the document: ${docUrl}`,
+    html: rejectionHtml(ownerEmail, signerName, documentTitle, docUrl, brandName, reason),
+  });
+  console.log(`[Email] Rejection notification sent to ${ownerEmail}`);
+}
+
+export async function sendCancellationNotification(
+  signerName: string,
+  signerEmail: string,
+  documentTitle: string,
+  ownerEmail: string
+): Promise<void> {
+  const transporter = buildTransporter();
+  if (!transporter) return;
+
+  const { getBrandingSettings } = await import('./settingsService');
+  const brandName = getBrandingSettings().brandName || 'E-Signature';
+  const fromAddr = getSmtpSettings().smtpFrom || process.env.SMTP_FROM || ownerEmail;
+
+  await transporter.sendMail({
+    from: `"${brandName}" <${fromAddr}>`,
+    to: signerEmail,
+    replyTo: ownerEmail,
+    subject: `Document signing cancelled: ${documentTitle}`,
+    text: `Hi ${signerName},\n\nThe document "${documentTitle}" signing request has been cancelled by the document owner (${ownerEmail}).\n\nNo further action is required on your part.`,
+    html: cancellationHtml(signerName, documentTitle, ownerEmail, brandName),
+  });
+  console.log(`[Email] Cancellation notification sent to ${signerEmail}`);
+}
+
+function rejectionHtml(
+  ownerEmail: string,
+  signerName: string,
+  documentTitle: string,
+  docUrl: string,
+  brandName: string,
+  reason?: string
+): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 16px">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+        <tr>
+          <td style="background:#dc2626;padding:24px 32px">
+            <p style="margin:0;color:#ffffff;font-size:20px;font-weight:bold">${brandName}</p>
+            <p style="margin:4px 0 0;color:#fecaca;font-size:13px">❌ Document Rejected</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:32px">
+            <p style="margin:0 0 16px;color:#111827;font-size:16px">Hi <strong>${ownerEmail}</strong>,</p>
+            <p style="margin:0 0 16px;color:#374151;font-size:15px;line-height:1.6">
+              <strong>${signerName}</strong> has <strong style="color:#dc2626">rejected</strong> your document:
+            </p>
+            <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:16px;margin:0 0 ${reason ? '16px' : '24px'}">
+              <p style="margin:0;color:#111827;font-size:15px;font-weight:600">${documentTitle}</p>
+              <p style="margin:6px 0 0;color:#dc2626;font-size:13px">❌ Rejected by ${signerName}</p>
+            </div>
+            ${reason ? `<div style="background:#f9fafb;border-left:3px solid #dc2626;padding:12px 16px;margin:0 0 24px"><p style="margin:0;color:#4b5563;font-size:14px"><strong>Reason:</strong> ${reason}</p></div>` : ''}
+            <table cellpadding="0" cellspacing="0" style="margin:0 0 16px">
+              <tr>
+                <td style="background:#dc2626;border-radius:6px;padding:12px 24px">
+                  <a href="${docUrl}" style="color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;display:block">View Document →</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:16px 32px">
+            <p style="margin:0;color:#9ca3af;font-size:12px">This is an automated notification from ${brandName}.</p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+function cancellationHtml(
+  signerName: string,
+  documentTitle: string,
+  ownerEmail: string,
+  brandName: string
+): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 16px">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+        <tr>
+          <td style="background:#6b7280;padding:24px 32px">
+            <p style="margin:0;color:#ffffff;font-size:20px;font-weight:bold">${brandName}</p>
+            <p style="margin:4px 0 0;color:#e5e7eb;font-size:13px">⛔ Signing Request Cancelled</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:32px">
+            <p style="margin:0 0 16px;color:#111827;font-size:16px">Hi <strong>${signerName}</strong>,</p>
+            <p style="margin:0 0 16px;color:#374151;font-size:15px;line-height:1.6">
+              The signing request for the following document has been <strong>cancelled</strong> by the document owner.
+            </p>
+            <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:16px;margin:0 0 24px">
+              <p style="margin:0;color:#111827;font-size:15px;font-weight:600">${documentTitle}</p>
+              <p style="margin:6px 0 0;color:#6b7280;font-size:13px">⛔ Signing request cancelled</p>
+            </div>
+            <p style="margin:0;color:#6b7280;font-size:14px;line-height:1.6">
+              No further action is required from you. If you have questions, contact <strong>${ownerEmail}</strong>.
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:16px 32px">
+            <p style="margin:0;color:#9ca3af;font-size:12px">This is an automated notification from ${brandName}.</p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
 function emailText(
   signerName: string,
   documentTitle: string,

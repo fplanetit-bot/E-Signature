@@ -297,19 +297,42 @@ export function SigningPage() {
 
       {/* Reject modal */}
       {rejecting && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center">
-          <div className="bg-white rounded-xl p-6 max-w-sm w-full mx-4">
-            <h2 className="font-semibold text-gray-900 mb-3">Reject Document</h2>
-            <textarea
-              className="input resize-none mb-4"
-              rows={3}
-              placeholder="Reason for rejection (optional)"
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-            />
-            <div className="flex gap-3">
-              <button onClick={() => setRejecting(false)} className="btn-secondary flex-1">Cancel</button>
-              <button onClick={handleReject} className="btn-danger flex-1">Confirm Reject</button>
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                  <svg className="w-5 h-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-900">Reject Document</h2>
+                  <p className="text-sm text-gray-500">This will notify the document owner.</p>
+                </div>
+              </div>
+            </div>
+            <div className="p-6">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Reason for rejection <span className="text-gray-400 font-normal">(optional)</span>
+              </label>
+              <textarea
+                className="input resize-none w-full"
+                rows={4}
+                placeholder="Describe why you are rejecting this document…"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                autoFocus
+              />
+              <p className="text-xs text-gray-400 mt-1">Your comment will be sent to the document owner.</p>
+            </div>
+            <div className="flex gap-3 px-6 pb-6">
+              <button onClick={() => { setRejecting(false); setRejectReason(''); }} className="btn-secondary flex-1">
+                Cancel
+              </button>
+              <button onClick={handleReject} className="btn-danger flex-1">
+                Confirm Rejection
+              </button>
             </div>
           </div>
         </div>

@@ -1,7 +1,6 @@
-import db from '../config/database';
 import { listSigners, generateSigningToken, updateSigner } from './signerService';
 import { getDocumentById, updateDocument, getSignedFilePath } from './documentService';
-import { sendSigningInvite, sendSignerStatusNotification, sendCompletionNotification } from './emailService';
+import { sendSigningInvite, sendSignerStatusNotification, sendCompletionNotification, sendCancellationNotification } from './emailService';
 import { logAction } from './auditService';
 import { convertDocumentToPdfWithSignatures } from './conversionService';
 
@@ -110,12 +109,16 @@ export async function onSignerCompleted(
 }
 
 export async function cancelWorkflow(documentId: string): Promise<void> {
-  const rows = db
-    .prepare("SELECT id FROM signers WHERE document_id = ? AND status NOT IN ('signed', 'rejected')")
-    .all(documentId) as { id: string }[];
+  const doc = await getDocumentById(documentId);
+  const allSigners = await listSigners(documentId);
 
-  for (const row of rows) {
-    await updateSigner(row.id, { status: 'expired' });
+  // Notify pending/invited/viewed signers before expiring them
+  const pendingSigners = allSigners.filter(s => ['pending', 'invited', 'viewed'].includes(s.status));
+  for (const s of pendingSigners) {
+    await updateSigner(s.id, { status: 'expired' });
+    if (doc) {
+      sendCancellationNotification(s.name, s.email, doc.title, doc.ownerEmail).catch(console.error);
+    }
   }
 
   await updateDocument(documentId, { status: 'rejected' });

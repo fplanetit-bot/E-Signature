@@ -5,6 +5,7 @@ import { listFieldsForSigner, updateField } from '../services/fieldService';
 import { saveSignature, embedSignaturesIntoPdf } from '../services/signatureService';
 import { logAction } from '../services/auditService';
 import { onSignerCompleted } from '../services/workflowService';
+import { sendRejectionNotification } from '../services/emailService';
 import { isTokenExpired } from '../utils/tokenHelpers';
 
 const router = Router();
@@ -100,6 +101,8 @@ router.post('/:token/reject', async (req: Request, res: Response, next: NextFunc
 
     const { reason } = req.body as { reason?: string };
 
+    const doc = await getDocumentById(signer.documentId);
+
     await updateSigner(signer.id, {
       status: 'rejected',
       rejectedAt: new Date().toISOString(),
@@ -108,6 +111,11 @@ router.post('/:token/reject', async (req: Request, res: Response, next: NextFunc
 
     await updateDocument(signer.documentId, { status: 'rejected' });
     await logAction(signer.documentId, 'document_rejected', { signerId: signer.id, metadata: { reason } });
+
+    // Notify owner that signer rejected
+    if (doc) {
+      sendRejectionNotification(doc.ownerEmail, signer.name, doc.title, doc.id, reason).catch(console.error);
+    }
 
     res.json({ message: 'Document rejected' });
   } catch (err) { next(err); }

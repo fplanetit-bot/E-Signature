@@ -1,4 +1,3 @@
-import React from 'react';
 import { StatusBadge } from '../common/Badge';
 import { documentsApi } from '../../api/documents';
 import type { Signer } from '../../types';
@@ -44,6 +43,12 @@ export function SignerList({ documentId, signers, onRefresh, canManage = true }:
             <p className="text-xs text-gray-500">{signer.email}</p>
             {signer.signedAt && (
               <p className="text-xs text-green-600">Signed {format(new Date(signer.signedAt), 'MMM d, h:mm a')}</p>
+            )}
+            {signer.status === 'rejected' && signer.rejectedAt && (
+              <p className="text-xs text-red-500">Rejected {format(new Date(signer.rejectedAt), 'MMM d, h:mm a')}</p>
+            )}
+            {signer.status === 'rejected' && signer.rejectionReason && (
+              <p className="text-xs text-red-400 mt-0.5 italic">"{signer.rejectionReason}"</p>
             )}
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
